@@ -1,0 +1,22 @@
+services:
+  rae:
+    build: .
+    image: rae:local
+    stdin_open: true
+    tty: true
+    shm_size: "2gb"
+    init: true
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      RAE_DEBUG: ${RAE_DEBUG:-0}
+    volumes:
+      - rae-data:/home/rae/.reverse-api
+      - ./scripts:/work/scripts
+    # Optional: local Ollama on the host (Docker Desktop for Mac)
+    # environment:
+    #   RAE_OLLAMA_BASE_URL: http://host.docker.internal:11434
+    command: []
+
+volumes:
+  rae-data:

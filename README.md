@@ -45,7 +45,7 @@ Watch RAE Desktop turn an Airbnb search into a Python client that returns 18 New
 uv tool install reverse-api-engineer   # or: pip install reverse-api-engineer
 ```
 
-The secured cryptography dependency no longer supports Intel macOS or 32-bit Windows. Use Linux (including on Intel hardware), Apple Silicon macOS, or 64-bit Windows. Installing on the retired platforms may attempt an unsupported source build requiring Rust and OpenSSL development tools; this is not a supported installation path. Do not downgrade cryptography to restore old wheels. See the [upstream platform changes](https://cryptography.io/en/latest/changelog/#v49-0-0).
+The secured cryptography dependency no longer supports Intel macOS ( Intel Mac users can run RAE in a Linux container; see [Docker](#docker)) or 32-bit Windows. Use Linux (including on Intel hardware), Apple Silicon macOS, or 64-bit Windows. Installing on the retired platforms may attempt an unsupported source build requiring Rust and OpenSSL development tools; this is not a supported installation path. Do not downgrade cryptography to restore old wheels. See the [upstream platform changes](https://cryptography.io/en/latest/changelog/#v49-0-0).
 
 Agent mode (the default) captures through Node.js browser tooling: browser MCP
 servers (Playwright or Chrome DevTools), which rae installs once per pinned version
@@ -57,6 +57,47 @@ without it, the optional `[manual]` extra brings Playwright's browser:
 uv tool install "reverse-api-engineer[manual]"   # or: pip install "reverse-api-engineer[manual]"
 playwright install chromium
 ```
+
+### Docker
+
+Run RAE in a Linux container (useful on Intel Macs, where the native install is
+unsupported, and for reproducible CI). Only agent mode with the `auto`
+(Playwright MCP) provider or `--headless` works in a container: manual mode
+needs a display, and headed `chrome-mcp` needs your own Chrome.
+
+```bash
+cp .env.example .env            # add GEMINI_API_KEY or ANTHROPIC_API_KEY
+mkdir -p scripts                # generated clients land here
+docker compose build
+docker compose run --rm rae     # first run: /settings -> sdk, agent provider "auto"
+```
+
+Run a capture:
+
+```bash
+docker compose run --rm rae agent \
+  --prompt "capture the public jobs api" \
+  --url https://example.com/jobs \
+  --headless --no-interactive --json
+```
+
+Config and runs persist in the `rae-data` volume (`~/.reverse-api` in the
+container). Generated clients are written to `./scripts`.
+
+Set the backend without the UI (keys are from the Configuration section):
+
+```bash
+docker compose run --rm --entrypoint sh rae -c 'cat > ~/.reverse-api/config.json <<EOF
+{"sdk": "antigravity", "agent_provider": "auto"}
+EOF'
+```
+
+Notes:
+- Give Docker at least 4 GB RAM; the compose file sets `shm_size: 2gb` for Chromium.
+- If Chromium crashes at launch, add `cap_add: [SYS_ADMIN]` (weakens isolation).
+- `--sandbox` relies on macOS or bubblewrap and is not meant for use inside Docker.
+- Sites with aggressive bot detection may block headless Chromium.
+- `isolated` mode needs a local Ollama in the same container; a host Ollama is refused.
 
 ### Use it from your coding agent
 
